@@ -5,7 +5,7 @@
 - **Schema URL**: "https://raw.githubusercontent.com/Andrew-Keenlyside/zarr-vectors/refs/tags/v0.1.0/schema.json"
 - **Spec URL**: "https://github.com/Andrew-Keenlyside/zarr-vectors/blob/v0.1.0/README.md"
 - **Convention version**: 0.1.0, covering Zarr Vectors format **0.10.0**
-- **Format specification**: [Zarr Vectors format spec at commit `f587ec5`](https://github.com/AllenInstitute/zarr_vectors/tree/f587ec5e6d9f978a2705c7f8920df04bc08fe428/docs) ([rendered, unversioned](https://alleninstitute.github.io/zarr_vectors/))
+- **Format specification**: [Zarr Vectors format spec at commit `3a56b49`](https://github.com/AllenInstitute/zarr_vectors/tree/3a56b49ada66b47306fe3381bce937b9601c1149/docs) ([rendered, unversioned](https://alleninstitute.github.io/zarr_vectors/))
 - **Schema source**: generated from the [LinkML model](https://github.com/AllenInstitute/zarr_vectors/tree/main/convention) in AllenInstitute/zarr_vectors
 - **Scope**: Array, Group
 - **Extension Maturity Classification**: Proposal
@@ -15,7 +15,7 @@
 
 This convention defines the metadata of a **Zarr Vectors** store: a Zarr v3 hierarchy holding large N-dimensional _vector_ data, in which each entity's position is given by its coordinates rather than by its index into a dense array. Point clouds, meshes, skeletons, graphs, streamlines, polylines and tracks through time all share one storage model.
 
-**What this convention is, and what it is not.** Zarr Vectors is a file format that uses Zarr as its container. The byte layouts inside each cell (fragment index, manifest blocks, link records) are defined by the [format specification](https://github.com/AllenInstitute/zarr_vectors/tree/f587ec5e6d9f978a2705c7f8920df04bc08fe428/docs). This convention is the **metadata layer** of that format. It tells a reader that a node belongs to a Zarr Vectors store, what role the node plays, and how to interpret the cells. It does not define the cell encodings.
+**What this convention is, and what it is not.** Zarr Vectors is a file format that uses Zarr as its container. The byte layouts inside each cell (fragment index, manifest blocks, link records) are defined by the [format specification](https://github.com/AllenInstitute/zarr_vectors/tree/3a56b49ada66b47306fe3381bce937b9601c1149/docs). This convention is the **metadata layer** of that format. It tells a reader that a node belongs to a Zarr Vectors store, what role the node plays, and how to interpret the cells. It does not define the cell encodings.
 
 **Safely ignorable.** All properties live under one attribute key, `zarr_vectors`, so a tool that does not know the convention can ignore them. Removing them does not change how any array is encoded or stored. The payloads, however, are opaque without the format specification. A generic Zarr reader can open every array and read each cell as a byte string, but it cannot interpret those bytes. Per-chunk arrays use the variable-length [`bytes`](https://github.com/zarr-developers/zarr-extensions/tree/main/data-types/bytes) data type and the [`vlen-bytes`](https://github.com/zarr-developers/zarr-extensions/tree/main/codecs/vlen-bytes) codec. Both are Zarr v3 **extensions**, not core types, so a Zarr implementation needs to support them to read the arrays at all.
 
@@ -25,7 +25,7 @@ This convention defines the metadata of a **Zarr Vectors** store: a Zarr v3 hier
   - Root groups: [point cloud with a two-level pyramid](examples/root_group.json), [minimal 2-D store](examples/minimal_root_group.json), [geospatial store composed with `proj`](examples/geospatial_root_group.json), [sharded store with dense object indexes](examples/sharded_dense_root_group.json)
   - Level groups: [level 0](examples/level0_group.json), [level 1](examples/level1_group.json)
   - Per-chunk arrays: [`vertices`](examples/vertices_array.json), [`vertex_fragments`](examples/vertex_fragments_array.json), [`vertex_attribute`](examples/vertex_attribute_array.json), [`links`](examples/links_array.json), [sharded `vertices`](examples/vertices_sharded_array.json)
-  - Family groups and per-object arrays: [`links_family`](examples/links_family_group.json), [`object_index` (v2)](examples/object_index_group.json), [`object_index` (v1)](examples/object_index_v1_group.json), [`object_index` (dense)](examples/object_index_dense_group.json), [`object_attribute`](examples/object_attribute_array.json), [`groups`](examples/groups_array.json)
+  - Family groups and per-object arrays: [`links_family`](examples/links_family_group.json) ([tetrahedra](examples/links_family_tetra_group.json), [mixed cells](examples/links_family_mixed_group.json)), [`object_index` (v2)](examples/object_index_group.json), [`object_index` (v1)](examples/object_index_v1_group.json), [`object_index` (dense)](examples/object_index_dense_group.json), [`object_attribute`](examples/object_attribute_array.json), [`groups`](examples/groups_array.json)
   - Parametric objects: [`parametric/` group](examples/parametric_group.json), [`parametric/objects`](examples/parametric_objects_array.json)
   - [Invalid documents](examples/invalid/) that the schema must reject
 
@@ -64,7 +64,7 @@ Two version numbers are involved, and they are independent:
   - MINOR: additions that leave every previously valid document valid, such as a new optional field or capability token.
   - MAJOR: anything else, including a new `kind` value, because readers SHOULD reject kinds they do not know.
   - While MAJOR is `0`, a MINOR bump MAY break compatibility.
-- **The format version** (`zarr_vectors.zv_version` on the root) versions the byte layouts inside the cells. Format versions before 0.10.0 were hard breaks that needed a rewrite; 0.9.x stores migrate to 0.10.0 in place, metadata only ([Appendix J](https://github.com/AllenInstitute/zarr_vectors/blob/f587ec5e6d9f978a2705c7f8920df04bc08fe428/docs/15-appendices.md#appendix-j-change-log)).
+- **The format version** (`zarr_vectors.zv_version` on the root) versions the byte layouts inside the cells. Format versions before 0.10.0 were hard breaks that needed a rewrite; 0.9.x stores migrate to 0.10.0 in place, metadata only ([Appendix J](https://github.com/AllenInstitute/zarr_vectors/blob/3a56b49ada66b47306fe3381bce937b9601c1149/docs/15-appendices.md#appendix-j-change-log)).
 
 Each convention version lists the format versions it covers:
 
@@ -105,8 +105,6 @@ This convention uses the **nested pattern**. All of its properties live in one o
 | `parametric`            | `parametric/`                                      | group                     | `parametric_types`: `{"<type id>": {name, coefficients}}` |
 | `parametric_objects`    | `parametric/objects`                               | array                     | 〃                                                        |
 | `parametric_names`      | `parametric/names`                                 | array                     | 〃                                                        |
-| `parametric_objects`    | `num_objects`                                      | `max_row_length`, `dtype` | not yet in the format spec                                |
-| `parametric_names`      | `num_objects`                                      | —                         | not yet in the format spec                                |
 
 A reader SHOULD reject a node whose `kind` it does not recognise, and MUST NOT interpret it as a known kind. Within the `zarr_vectors` object, readers SHOULD ignore fields they do not recognise, and other conventions MAY add prefixed fields (for example `proj:` keys).
 
@@ -238,19 +236,22 @@ Bin geometry is Zarr Vectors' own and is stored once, outside this block: level 
 
 | `kind` | Required fields | Optional fields | Format spec |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `vertices` | `dtype`, `encoding` (`"raw"` \| `"draco"`) | `shape`, `compression_codec` | [§7.1](https://github.com/AllenInstitute/zarr_vectors/blob/f587ec5e6d9f978a2705c7f8920df04bc08fe428/docs/07-core-arrays.md#71-vertex-positions) |
-| `vertex_fragments` | `encoding` = `"fragment_index_v1"` | — | [§7.3](https://github.com/AllenInstitute/zarr_vectors/blob/f587ec5e6d9f978a2705c7f8920df04bc08fe428/docs/07-core-arrays.md#73-vertex-fragments) |
-| `link_fragments` | `encoding` = `"fragment_index_v1"` | — | [§7.5](https://github.com/AllenInstitute/zarr_vectors/blob/f587ec5e6d9f978a2705c7f8920df04bc08fe428/docs/07-core-arrays.md#75-vertex-links) |
-| `links_family` | `level_delta`, `link_width`, `directed`, `store` (`"canonical"` \| `"duplicate"`) | `sid_ndim`, `num_links`, `num_physical_records` | [§10.6](https://github.com/AllenInstitute/zarr_vectors/blob/f587ec5e6d9f978a2705c7f8920df04bc08fe428/docs/10-cross-chunk-linking.md#106-on-disk-layout-the-links-family) |
-| `links` | `dtype`, `offsets`, `has_perm`, `link_width`, `level_delta` | — | [§10.6](https://github.com/AllenInstitute/zarr_vectors/blob/f587ec5e6d9f978a2705c7f8920df04bc08fe428/docs/10-cross-chunk-linking.md#106-on-disk-layout-the-links-family) |
-| `vertex_attribute` | `name`, `dtype`, `row_shape` | `channel_names`, `channel_dtype` | [§7.2](https://github.com/AllenInstitute/zarr_vectors/blob/f587ec5e6d9f978a2705c7f8920df04bc08fe428/docs/07-core-arrays.md#72-vertex-attributes) |
-| `fragment_attribute` | `name`, `dtype`, `row_shape` | `channel_names`, `channel_dtype` | not yet in the format spec ([open question](#open-questions)) |
-| `link_attribute_family` | `name`, `level_delta` | — | [§7.7](https://github.com/AllenInstitute/zarr_vectors/blob/f587ec5e6d9f978a2705c7f8920df04bc08fe428/docs/07-core-arrays.md#77-link-attributes) |
-| `link_attribute` | `name`, `dtype`, `row_shape`, `offsets`, `level_delta` | `channel_names` | [§7.7](https://github.com/AllenInstitute/zarr_vectors/blob/f587ec5e6d9f978a2705c7f8920df04bc08fe428/docs/07-core-arrays.md#77-link-attributes) |
-| `object_index` | — (an index created before any object is written MAY carry only `kind`; once it holds manifests, `num_objects`, `sid_ndim` and `layout` MUST be present) | `layout` (`"vlen_manifests_v1"` \| `"vlen_manifests_v2"` \| `"dense_manifests_v1"`), `num_objects`, `sid_ndim`, `num_present`, `object_ids_sorted` | [§7.6](https://github.com/AllenInstitute/zarr_vectors/blob/f587ec5e6d9f978a2705c7f8920df04bc08fe428/docs/07-core-arrays.md#76-object-index) |
-| `object_attribute` | `name`, `dtype` | `shape`, `channel_names`, `fill_sentinel_meaning` = `"absent"` | [§7.8](https://github.com/AllenInstitute/zarr_vectors/blob/f587ec5e6d9f978a2705c7f8920df04bc08fe428/docs/07-core-arrays.md#78-object-attributes) |
-| `groups` | `num_groups` | `group_ranges` | [§7.4](https://github.com/AllenInstitute/zarr_vectors/blob/f587ec5e6d9f978a2705c7f8920df04bc08fe428/docs/07-core-arrays.md#74-groups) |
-| `group_attribute` | `name`, `dtype` | `shape`, `channel_names` | [§7.4](https://github.com/AllenInstitute/zarr_vectors/blob/f587ec5e6d9f978a2705c7f8920df04bc08fe428/docs/07-core-arrays.md#74-groups) |
+| `vertices` | `dtype`, `encoding` (`"raw"` \| `"draco"`) | `shape`, `compression_codec` | [§7.1](https://github.com/AllenInstitute/zarr_vectors/blob/3a56b49ada66b47306fe3381bce937b9601c1149/docs/07-core-arrays.md#71-vertex-positions) |
+| `vertex_fragments` | `encoding` = `"fragment_index_v1"` | — | [§7.3](https://github.com/AllenInstitute/zarr_vectors/blob/3a56b49ada66b47306fe3381bce937b9601c1149/docs/07-core-arrays.md#73-vertex-fragments) |
+| `link_fragments` | `encoding` = `"fragment_index_v1"` | — | [§7.5](https://github.com/AllenInstitute/zarr_vectors/blob/3a56b49ada66b47306fe3381bce937b9601c1149/docs/07-core-arrays.md#75-vertex-links) |
+| `links_family` | `level_delta`, `link_width`, `directed`, `store` (`"canonical"` \| `"duplicate"`) | `sid_ndim`, `num_links`, `num_physical_records`, `element`, `element_types` | [§10.6](https://github.com/AllenInstitute/zarr_vectors/blob/3a56b49ada66b47306fe3381bce937b9601c1149/docs/10-cross-chunk-linking.md#106-on-disk-layout-the-links-family) |
+| `links` | `dtype`, `offsets`, `has_perm`, `link_width`, `level_delta` | — | [§10.6](https://github.com/AllenInstitute/zarr_vectors/blob/3a56b49ada66b47306fe3381bce937b9601c1149/docs/10-cross-chunk-linking.md#106-on-disk-layout-the-links-family) |
+| `vertex_attribute` | `name`, `dtype`, `row_shape` | `channel_names`, `channel_dtype` | [§7.2](https://github.com/AllenInstitute/zarr_vectors/blob/3a56b49ada66b47306fe3381bce937b9601c1149/docs/07-core-arrays.md#72-vertex-attributes) |
+| `fragment_attribute` | `name`, `dtype`, `row_shape` | `channel_names`, `channel_dtype` | [§7.9](https://github.com/AllenInstitute/zarr_vectors/blob/3a56b49ada66b47306fe3381bce937b9601c1149/docs/07-core-arrays.md#79-fragment-attributes) |
+| `link_attribute_family` | `name`, `level_delta` | — | [§7.7](https://github.com/AllenInstitute/zarr_vectors/blob/3a56b49ada66b47306fe3381bce937b9601c1149/docs/07-core-arrays.md#77-link-attributes) |
+| `link_attribute` | `name`, `dtype`, `row_shape`, `offsets`, `level_delta` | `channel_names` | [§7.7](https://github.com/AllenInstitute/zarr_vectors/blob/3a56b49ada66b47306fe3381bce937b9601c1149/docs/07-core-arrays.md#77-link-attributes) |
+| `object_index` | — (an index created before any object is written MAY carry only `kind`; once it holds manifests, `num_objects`, `sid_ndim` and `layout` MUST be present) | `layout` (`"vlen_manifests_v1"` \| `"vlen_manifests_v2"` \| `"dense_manifests_v1"`), `num_objects`, `sid_ndim`, `num_present`, `object_ids_sorted` | [§7.6](https://github.com/AllenInstitute/zarr_vectors/blob/3a56b49ada66b47306fe3381bce937b9601c1149/docs/07-core-arrays.md#76-object-index) |
+| `object_attribute` | `name`, `dtype` | `shape`, `channel_names`, `fill_sentinel_meaning` = `"absent"` | [§7.8](https://github.com/AllenInstitute/zarr_vectors/blob/3a56b49ada66b47306fe3381bce937b9601c1149/docs/07-core-arrays.md#78-object-attributes) |
+| `groups` | `num_groups` | `group_ranges` | [§7.4](https://github.com/AllenInstitute/zarr_vectors/blob/3a56b49ada66b47306fe3381bce937b9601c1149/docs/07-core-arrays.md#74-groups) |
+| `group_attribute` | `name`, `dtype` | `shape`, `channel_names` | [§7.4](https://github.com/AllenInstitute/zarr_vectors/blob/3a56b49ada66b47306fe3381bce937b9601c1149/docs/07-core-arrays.md#74-groups) |
+| `parametric` | — | `parametric_types` | [§8.4](https://github.com/AllenInstitute/zarr_vectors/blob/3a56b49ada66b47306fe3381bce937b9601c1149/docs/08-metadata.md#parametric-objects) |
+| `parametric_objects` | `num_objects` | `max_row_length`, `dtype` | [§8.4](https://github.com/AllenInstitute/zarr_vectors/blob/3a56b49ada66b47306fe3381bce937b9601c1149/docs/08-metadata.md#parametric-objects) |
+| `parametric_names` | `num_objects` | — | [§8.4](https://github.com/AllenInstitute/zarr_vectors/blob/3a56b49ada66b47306fe3381bce937b9601c1149/docs/08-metadata.md#parametric-objects) |
 
 The `object_index/manifests` and `object_index/object_ids` arrays carry no `zarr_vectors` attribute; their parent group describes them.
 
@@ -276,6 +277,7 @@ The per-chunk kinds MAY also carry these fields. No other kind may carry them.
 - **dtype**: the cells are byte strings, so the element type of the rows inside a cell is declared here as a NumPy dtype name (`"float32"`, `"int64"`, …). A reader MUST take it from this field.
 - **row_shape**: `[]` for a scalar attribute, `[C]` for a `C`-channel one. It is the authority on column count; `channel_names` are only labels.
 - **offsets and has_perm**: `offsets` lists the `link_width - 1` signed chunk offsets, relative to the source chunk, at which a record's other endpoints live. It is empty when `link_width` is 1, and the array's path segment carries the same information. `has_perm` is true exactly when the offsets are non-zero, `level_delta` is 0, and either the family's `store` is `"duplicate"` or `directed` is false. In that case each row carries one extra permutation column.
+- **element and element_types** (links_family): `element` declares that each record is one solid cell of a volume mesh rather than an edge or a polygon face. It is `"tetra"` (`link_width` 4), `"pyramid"` (5), `"wedge"` (6), `"hexahedron"` (8) or `"mixed"`, with vertices in VTK order ([§10.6.6](https://github.com/AllenInstitute/zarr_vectors/blob/3a56b49ada66b47306fe3381bce937b9601c1149/docs/10-cross-chunk-linking.md#1066-metadata)). `"mixed"` requires `element_types`, the list of cell types present; `link_width` is then that of the widest, and a shorter cell repeats its last vertex to fill the record. `element` MUST NOT appear when `level_delta` is not 0. When it is absent, a record is an edge (`link_width` 2) or a polygon face (3 or more). A reader that does not recognise the value MUST NOT read the records as polygon faces. Examples: [tetrahedra](examples/links_family_tetra_group.json), [mixed](examples/links_family_mixed_group.json).
 - **layout** (object_index): `vlen_manifests_v1` maps an object's ID to its row number. `vlen_manifests_v2` stores the IDs in a sibling `object_ids` array, so IDs may be sparse and 64-bit; `object_ids_sorted: true` says the IDs ascend. `dense_manifests_v1` replaces the per-object byte blobs with fixed-width integer arrays: `manifest_spans` (`(n_objects, 2)`, start and count) indexing `manifest_blocks` (`(n_blocks, sid_ndim + 1)`, chunk coordinates then fragment index), with `object_ids` as in v2. A reader MUST reject any other layout rather than guess at it.
 
 ### Rules the schema does not check
@@ -301,7 +303,7 @@ The JSON schema validates one node at a time. These rules span nodes or fields, 
 
 zarr-vectors-py implements this as `zarr_vectors.building.migrate_metadata_0_10(path)`, and refuses an unmigrated store with an error that names it.
 
-zarr-vectors-py 0.9.x (0.9.4 on `main`) writes an earlier, unregistered layout. Fields added in 0.9.3 and 0.9.4 (`shard_shape`, `octree_sharding`, `manifest_layout`, `manifest_block_dtype`, `required_capabilities`) keep their names and move with the rest of the root object. Only metadata moves; no cell is rewritten, so a store migrates in place by rewriting its `zarr.json` documents and setting `zv_version` to `"0.10.0"`:
+zarr-vectors-py 0.9.x writes an earlier, unregistered layout. Fields added in 0.9.3 and 0.9.4 (`shard_shape`, `octree_sharding`, `manifest_layout`, `manifest_block_dtype`, `required_capabilities`) keep their names and move with the rest of the root object. Only metadata moves; no cell is rewritten, so a store migrates in place by rewriting its `zarr.json` documents and setting `zv_version` to `"0.10.0"`:
 
 | 0.9.x location                                                 | Convention 0.1.0 location                                                                                                                                                                                                                     |
 | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -320,17 +322,16 @@ zarr-vectors-py 0.9.x (0.9.4 on `main`) writes an earlier, unregistered layout. 
 
 ## Open Questions
 
-1. **Spec and implementation disagree.** zarr-vectors-py writes `object_index.layout` values `"vlen_manifests_v2"` and `"dense_manifests_v1"`, `fragment_attributes/<name>` arrays and octree-chunked levels, but the format specification at the pinned commit defines only `vlen_manifests_v1` and covers none of the others. This convention accepts what the reference writer produces. The format specification's `spec-0.10` branch covers all of these; the links move to it once it merges.
-2. **Format spec versioning.** The format spec repository has no tags, so links are pinned to commit `f587ec5`. Format 0.10.0 reuses the 0.9.4 cell layouts, which that commit does not fully describe (see question 1); the links should move to a tag once the format spec repository has one.
-3. **Format spec licence.** The format specification is published under the Allen Institute Software License, which prohibits commercial use. A community convention that normatively references it will need it under a permissive licence (for example CC-BY-4.0).
-4. **`bounds` inclusivity.** Neither this convention nor the format spec says whether `max_corner` is inclusive. With `bounds` 0–1000 and `chunk_shape` 200, the answer decides whether chunk index 5 exists.
-5. **`bytes` vs `variable_length_bytes`.** Writers SHOULD use the registered name, but zarr-python 3.x writes the other. Readers must accept both until zarr-python changes.
+1. **Format spec versioning.** The format spec repository has no tags, so links are pinned to commit `3a56b49`. They should move to a tag once it has one.
+2. **Format spec licence.** The format specification is published under the Allen Institute Software License, which prohibits commercial use. A community convention that normatively references it will need it under a permissive licence (for example CC-BY-4.0).
+3. **`bounds` inclusivity.** This convention does not say whether `max_corner` is inclusive, and the format spec says so only in a worked example (§14.1, where the maximum is inclusive: `bounds` 0–1000 with `chunk_shape` 200 gives a grid of 6 per axis). A normative statement is needed.
+4. **`bytes` vs `variable_length_bytes`.** Writers SHOULD use the registered name, but zarr-python 3.x writes the other. Readers must accept both until zarr-python changes.
 
 ## Known Implementations
 
-zarr-vectors-py implements this convention version on its `format-0.10-convention` branch (format 0.10.0), which also validates the stores its writers produce against this repository's schema in its test suite. No release emits it yet.
+zarr-vectors-py 0.10.0 is the first release to write this convention. Its test suite validates the stores its writers produce against the schema.
 
-- **zarr-vectors-py**: reference reader, writer and validator. Its current releases (format 0.9.2–0.9.4) write the pre-convention metadata layout described in [Migrating](#migrating-from-format-09x-metadata).
+- **zarr-vectors-py**: reference reader, writer and validator. Version 0.10.0 writes this convention, except that it does not write `element`; releases 0.9.2–0.9.4 write the earlier layout described in [Migrating](#migrating-from-format-09x-metadata).
   - Language: Python
   - Repository: https://github.com/AllenInstitute/zarr-vectors-py
   - Status: Experimental
@@ -350,7 +351,7 @@ The JSON schema in this repository is the normative definition of this metadata.
 ### Resources
 
 - [Zarr Vectors format specification](https://alleninstitute.github.io/zarr_vectors/): 15 chapters, with worked examples for point clouds, meshes, skeletons, streamlines and spatial transcriptomics (§14)
-- [Mapping from the Neuroglancer precomputed annotation format](https://github.com/AllenInstitute/zarr_vectors/blob/f587ec5e6d9f978a2705c7f8920df04bc08fe428/docs/15-appendices.md#appendix-k-mapping-from-neuroglancer-precomputed-annotations) (Appendix K)
+- [Mapping from the Neuroglancer precomputed annotation format](https://github.com/AllenInstitute/zarr_vectors/blob/3a56b49ada66b47306fe3381bce937b9601c1149/docs/15-appendices.md#appendix-k-mapping-from-neuroglancer-precomputed-annotations) (Appendix K)
 
 _If you implement or use this convention, please add your implementation to this list by submitting a pull request._
 
