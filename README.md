@@ -8,7 +8,7 @@
 - **Format specification**: [Zarr Vectors format spec at commit `3a56b49`](https://github.com/AllenInstitute/zarr_vectors/tree/3a56b49ada66b47306fe3381bce937b9601c1149/docs) ([rendered, unversioned](https://alleninstitute.github.io/zarr_vectors/))
 - **Schema source**: generated from the [LinkML model](https://github.com/AllenInstitute/zarr_vectors/tree/main/convention) in AllenInstitute/zarr_vectors
 - **Scope**: Array, Group
-- **Extension Maturity Classification**: Proposal
+- **Extension Maturity Classification**: Pilot
 - **Owner**: @Andrew-Keenlyside, @fcollman
 
 ## Description
@@ -244,7 +244,7 @@ Bin geometry is Zarr Vectors' own and is stored once, outside this block: level 
 | `vertex_attribute` | `name`, `dtype`, `row_shape` | `channel_names`, `channel_dtype`, `unit`, `description`, `encoding` = `"dictionary"` with `categories`, `ordered` and `_FillValue` | [§7.2](https://github.com/AllenInstitute/zarr_vectors/blob/3a56b49ada66b47306fe3381bce937b9601c1149/docs/07-core-arrays.md#72-vertex-attributes) |
 | `fragment_attribute` | `name`, `dtype`, `row_shape` | `channel_names`, `channel_dtype` | [§7.9](https://github.com/AllenInstitute/zarr_vectors/blob/3a56b49ada66b47306fe3381bce937b9601c1149/docs/07-core-arrays.md#79-fragment-attributes) |
 | `link_attribute_family` | `name`, `level_delta` | `num_links` | [§7.7](https://github.com/AllenInstitute/zarr_vectors/blob/3a56b49ada66b47306fe3381bce937b9601c1149/docs/07-core-arrays.md#77-link-attributes) |
-| `link_attribute` | `name`, `dtype`, `row_shape`, `offsets`, `level_delta` | `channel_names` | [§7.7](https://github.com/AllenInstitute/zarr_vectors/blob/3a56b49ada66b47306fe3381bce937b9601c1149/docs/07-core-arrays.md#77-link-attributes) |
+| `link_attribute` | `name`, `dtype`, `offsets`, `level_delta` | `row_shape` (absent on an array created empty), `channel_names` | [§7.7](https://github.com/AllenInstitute/zarr_vectors/blob/3a56b49ada66b47306fe3381bce937b9601c1149/docs/07-core-arrays.md#77-link-attributes) |
 | `object_index` | — (an index created before any object is written MAY carry only `kind`; once it holds manifests, `num_objects`, `sid_ndim` and `layout` MUST be present) | `layout` (`"vlen_manifests_v1"` \| `"vlen_manifests_v2"` \| `"dense_manifests_v1"`), `num_objects`, `sid_ndim`, `num_present`, `object_ids_sorted`, `block_dtype` (dense layout only, and only when `"int32"`) | [§7.6](https://github.com/AllenInstitute/zarr_vectors/blob/3a56b49ada66b47306fe3381bce937b9601c1149/docs/07-core-arrays.md#76-object-index) |
 | `object_attribute` | `name`, `dtype` | `shape`, `channel_names`, `fill_sentinel_meaning` = `"absent"` | [§7.8](https://github.com/AllenInstitute/zarr_vectors/blob/3a56b49ada66b47306fe3381bce937b9601c1149/docs/07-core-arrays.md#78-object-attributes) |
 | `groups` | `num_groups` | `group_ranges` | [§7.4](https://github.com/AllenInstitute/zarr_vectors/blob/3a56b49ada66b47306fe3381bce937b9601c1149/docs/07-core-arrays.md#74-groups) |
